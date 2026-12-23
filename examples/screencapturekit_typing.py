@@ -4,7 +4,15 @@
 
 from typing import assert_type
 
-from CoreMedia import CMSampleBufferRef, CMTime, CMTimeMake
+from CoreMedia import (
+    CMSampleBufferDataIsReady,
+    CMSampleBufferGetImageBuffer,
+    CMSampleBufferIsValid,
+    CMSampleBufferRef,
+    CMTime,
+    CMTimeMake,
+)
+from Quartz import CoreVideo
 from ScreenCaptureKit import (
     NSError,
     NSObject,
@@ -82,3 +90,28 @@ def attach_screen_output(stream: SCStream) -> FrameReceiver:
         message = error.localizedDescription() if error is not None else "Could not add screen output"
         raise RuntimeError(message)
     return receiver
+
+
+def first_bgra_pixel(sample_buffer: CMSampleBufferRef) -> bytes | None:
+    """Copy the first pixel's four bytes while its image buffer is locked."""
+    if not CMSampleBufferIsValid(sample_buffer) or not CMSampleBufferDataIsReady(sample_buffer):
+        return None
+    pixel_buffer = CMSampleBufferGetImageBuffer(sample_buffer)
+    if not isinstance(pixel_buffer, CoreVideo.CVPixelBufferRef):
+        return None
+    if CoreVideo.CVPixelBufferGetPixelFormatType(pixel_buffer) != CoreVideo.kCVPixelFormatType_32BGRA:
+        return None
+
+    flags = CoreVideo.kCVPixelBufferLock_ReadOnly
+    status = CoreVideo.CVPixelBufferLockBaseAddress(pixel_buffer, flags)
+    if status != CoreVideo.kCVReturnSuccess:
+        raise RuntimeError(f"Could not lock pixel buffer ({status})")
+    try:
+        address = CoreVideo.CVPixelBufferGetBaseAddress(pixel_buffer)
+        if address is None:
+            return None
+        row_bytes = CoreVideo.CVPixelBufferGetBytesPerRow(pixel_buffer)
+        with address.as_buffer(row_bytes) as first_row:
+            return bytes(first_row[:4])
+    finally:
+        CoreVideo.CVPixelBufferUnlockBaseAddress(pixel_buffer, flags)

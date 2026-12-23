@@ -154,6 +154,24 @@ SCStreamOutputTypeAudio: Final[SCStreamOutputType]
 SCStreamOutputTypeMicrophone: Final[SCStreamOutputType]
 
 
+SCStreamFrameInfo = NewType("SCStreamFrameInfo", str)
+SCStreamFrameInfoStatus: Final[SCStreamFrameInfo]
+SCStreamFrameInfoDisplayTime: Final[SCStreamFrameInfo]
+SCStreamFrameInfoContentScale: Final[SCStreamFrameInfo]
+SCStreamFrameInfoScaleFactor: Final[SCStreamFrameInfo]
+SCStreamFrameInfoContentRect: Final[SCStreamFrameInfo]
+SCStreamFrameInfoDirtyRects: Final[SCStreamFrameInfo]
+
+
+SCFrameStatus = NewType("SCFrameStatus", int)
+SCFrameStatusComplete: Final[SCFrameStatus]
+SCFrameStatusIdle: Final[SCFrameStatus]
+SCFrameStatusBlank: Final[SCFrameStatus]
+SCFrameStatusSuspended: Final[SCFrameStatus]
+SCFrameStatusStarted: Final[SCFrameStatus]
+SCFrameStatusStopped: Final[SCFrameStatus]
+
+
 # PyObjC 13+ accepts this formal Objective-C protocol as a base class.
 class SCStreamOutput(Protocol):
     def stream_didOutputSampleBuffer_ofType_(
